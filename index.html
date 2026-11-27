@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>SSRP BY CARM MSC</title>
+<style>
+:root{color-scheme:dark;--bg:#242231;--panel:#171720;--green:#16bd68;--green2:#0c9f54;--muted:#aaa8b8}
+*{box-sizing:border-box}body{margin:0;font:14px system-ui,Arial,sans-serif;color:#f5f4fa;background:radial-gradient(ellipse at 50% 25%,#5a526d,#272536 70%);min-height:100vh}
+header{text-align:center;padding:16px 10px 10px;font-size:21px;font-weight:800;color:#78d99b}
+main{width:min(900px,96%);margin:0 auto;padding-bottom:32px}
+.panel{background:#171720dd;border:1px solid #ffffff12;border-radius:13px;padding:12px;margin:8px auto 14px;box-shadow:0 8px 24px #0003}
+input,textarea,button,select{font:inherit}textarea,input[type=text],input[type=password]{width:100%;border:1px solid #454453;border-radius:7px;background:#101015;color:white;padding:11px;outline:none}
+textarea{min-height:82px;resize:vertical;margin-bottom:8px}
+.controls{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin-top:8px}
+button,.filebtn{background:var(--green);color:#fff;border:0;border-radius:7px;padding:9px 12px;font-weight:650;cursor:pointer}
+button:active,.filebtn:active{background:var(--green2)}button.secondary{background:#4c4960}button:disabled{opacity:.45}
+.filebtn input{display:none}.size-line{display:flex;align-items:center;gap:8px;color:#ddd;font-size:13px}.size-line input{width:125px;accent-color:var(--green)}
+.stage{background:#101014;border-radius:12px;min-height:300px;display:flex;align-items:center;justify-content:center;overflow:hidden;padding:8px}
+canvas{display:block;max-width:100%;height:auto;touch-action:none;cursor:move}
+.hint{color:var(--muted);font-size:12px;text-align:center;margin-top:8px}
+.position-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.position-grid label{font-size:12px;color:#c9c7d4;display:grid;gap:5px}
+input[type=range]{width:100%;accent-color:var(--green)}
+.row-title{font-weight:700;margin-bottom:7px}
+#status{color:#b8f4ce;font-size:12px;min-height:17px}
+.zoom-line{display:flex;align-items:center;gap:10px;color:#ddd;font-size:13px}
+.zoom-line input{flex:1;accent-color:var(--green)}
+.pad-btn{min-width:52px;text-align:center}
+.preset{width:34px;height:34px;padding:0;border-radius:50%;border:2px solid #ffffff55;cursor:pointer}
+.preset:active{transform:scale(.92)}
+@media(max-width:520px){.stage{min-height:250px}.controls button,.filebtn{flex:1 1 auto}.position-grid{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<header>🎨 SSRP BY CARM MSC</header>
+<main>
+<section class="panel">
+  <textarea id="chatText" placeholder="Ketik atau paste chatlogs di sini..."></textarea>
+  <div class="controls">
+    <button id="topBtn">✏️ Text Atas</button><button id="bottomBtn">✏️ Text Bawah</button>
+    <button class="secondary" id="undoBtn">↶ Undo</button><button class="secondary" id="redoBtn">↷ Redo</button>
+  </div>
+  <div class="controls">
+    <button type="button" id="chooseImageBtn">🖼️ Pilih Gambar</button>
+    <input id="imageInput" type="file" accept="image/*" style="position:fixed;left:-10000px;top:0;width:1px;height:1px;opacity:0">
+    <button id="saveBtn">💾 Simpan PNG</button>
+    <button id="imgurBtn">☁️ Upload ke Imgur</button>
+  </div>
+  <div class="hint">Masukkan chatlogs, pilih gambar, lalu geser teks langsung di gambar untuk mengatur posisinya.</div>
+</section>
+
+<section class="panel">
+  <div class="row-title">Zoom & crop gambar</div>
+  <div class="zoom-line">
+    <span>Zoom</span>
+    <input id="zoomRange" type="range" min="100" max="300" step="1" value="100">
+    <b id="zoomValue" style="min-width:48px;text-align:right">100%</b>
+  </div>
+  <div class="controls">
+    <button class="secondary pad-btn" id="panLeft" title="Geser gambar ke kiri">◀</button>
+    <button class="secondary pad-btn" id="panUp" title="Geser gambar ke atas">▲</button>
+    <button class="secondary pad-btn" id="panDown" title="Geser gambar ke bawah">▼</button>
+    <button class="secondary pad-btn" id="panRight" title="Geser gambar ke kanan">▶</button>
+    <button class="secondary" id="resetCropBtn">⟲ Reset Crop</button>
+  </div>
+  <div class="hint">Perbesar lalu geser untuk membuang pinggiran hitam. Bisa juga drag area kosong di gambar.</div>
+</section>
+
+<section class="panel">
+  <div class="row-title">Atur teks terpilih</div>
+  <div class="controls" id="presetRow" title="Preset warna">
+    <button class="preset" data-color="#F08ED8" style="background:#F08ED8" title="/me (pink)"></button>
+    <button class="preset" data-color="#FFFFFF" style="background:#FFFFFF" title="Radio (putih)"></button>
+    <button class="preset" data-color="#33FF33" style="background:#33FF33" title="Chat (hijau)"></button>
+    <button class="preset" data-color="#E6E600" style="background:#E6E600" title="Tag (kuning)"></button>
+    <button class="preset" data-color="#AAAAAA" style="background:#AAAAAA" title="Usage/Error (abu-abu)"></button>
+  </div>
+  <div class="controls">
+    <label class="size-line">Ukuran: <b id="sizeValue">17</b> px
+      <input id="fontSize" type="range" min="8" max="64" value="17">
+    </label>
+    <label class="size-line">Warna
+      <input id="fontColor" type="color" value="#ffffff" style="width:38px;height:30px;padding:0;border:0;background:none">
+    </label>
+    <label class="size-line">Outline
+      <input id="outline" type="checkbox" checked>
+    </label>
+    <label class="size-line">
+      <input id="lockX" type="checkbox">
+      Kunci X semua teks
+    </label>
+  </div>
+  <div class="position-grid">
+    <label>Posisi horizontal (X) <input id="posX" type="range" min="0" max="100" value="50"></label>
+    <label>Posisi vertikal (Y) <input id="posY" type="range" min="0" max="100" value="50"></label>
+  </div>
+  <div class="controls">
+    <button class="secondary" id="centerBtn">Tengah</button>
+    <button class="secondary" id="deleteBtn">Hapus teks terpilih</button>
+  </div>
+  <div id="status"></div>
+</section>
+<section class="stage" id="stage">
+  <canvas id="canvas" width="900" height="500"></canvas>
+</section>
+<p class="hint">Tips: sentuh/klik teks pada gambar lalu geser. Centang "Kunci X" agar semua teks sejajar secara horizontal, Y tetap bisa diatur sendiri.</p>
+</main>
+<script>
+(()=>{
+const $=id=>document.getElementById(id), canvas=$('canvas'),ctx=canvas.getContext('2d');
+let baseImage=null,items=[],selected=-1,history=[],future=[],drag=null,pending=false,lockX=false;
+let crop={zoom:1,sx:0,sy:0};
+const defaults={x:.08,y:.5,size:17,color:'#ffffff',outline:true,align:'left'};
+
+function pushHistory(json){history.push(json);if(history.length>40)history.shift();future=[];updateHistory()}
+function snapshot(){pushHistory(JSON.stringify(items))}
+function restore(s){items=JSON.parse(s);selected=Math.min(selected,items.length-1);render();syncControls();updateHistory()}
+function updateHistory(){$('undoBtn').disabled=!history.length;$('redoBtn').disabled=!future.length}
+
+/* ---------- crop / zoom ---------- */
+function cropSize(){return{cw:canvas.width/crop.zoom,ch:canvas.height/crop.zoom}}
+function clampCrop(){const{cw,ch}=cropSize();crop.sx=Math.max(0,Math.min(canvas.width-cw,crop.sx));crop.sy=Math.max(0,Math.min(canvas.height-ch,crop.sy))}
+function syncCropUI(){$('zoomRange').value=Math.round(crop.zoom*100);$('zoomValue').textContent=Math.round(crop.zoom*100)+'%'}
+function setZoom(z){const old=cropSize(),cx=crop.sx+old.cw/2,cy=crop.sy+old.ch/2;crop.zoom=z;const n=cropSize();crop.sx=cx-n.cw/2;crop.sy=cy-n.ch/2;clampCrop();syncCropUI();render()}
+function panBy(fx,fy){const{cw,ch}=cropSize();crop.sx+=fx*cw;crop.sy+=fy*ch;clampCrop();render()}
+function resetCrop(){crop={zoom:1,sx:0,sy:0};syncCropUI();render()}
+
+/* ---------- text ---------- */
+function wrapLines(text,maxWidth){const out=[];for(const paragraph of text.split('\n')){let line='';for(const word of paragraph.split(/\s+/)){const test=line?line+' '+word:word;if(ctx.measureText(test).width>maxWidth&&line){out.push(line);line=word}else line=test}out.push(line)}return out}
+function drawText(item,index){ctx.save();ctx.font=`600 ${item.size}px Arial, sans-serif`;ctx.textAlign=item.align||'center';ctx.textBaseline='middle';
+ const lines=wrapLines(item.text,canvas.width*.92),lineH=item.size*1.25;
+ const x=item.x*canvas.width,y=item.y*canvas.height;
+ lines.forEach((line,i)=>{const yy=y+(i-(lines.length-1)/2)*lineH;if(item.outline){ctx.lineWidth=Math.max(2,item.size*.19);ctx.strokeStyle='rgba(0,0,0,.9)';ctx.strokeText(line,x,yy)}ctx.fillStyle=item.color;ctx.fillText(line,x,yy)});
+ if(index===selected){const widths=lines.map(l=>ctx.measureText(l).width),w=Math.max(...widths,10)+12,h=lines.length*lineH+10;ctx.setLineDash([5,4]);ctx.strokeStyle='#34e68b';ctx.lineWidth=1.5;ctx.strokeRect(x-6,y-h/2,w,h)}
+ ctx.restore()}
+function render(){
+ ctx.clearRect(0,0,canvas.width,canvas.height);
+ if(baseImage){const{cw,ch}=cropSize();ctx.drawImage(baseImage,crop.sx,crop.sy,cw,ch,0,0,canvas.width,canvas.height)}
+ else{ctx.fillStyle='#202024';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.fillStyle='#999';ctx.textAlign='center';ctx.font='18px Arial';ctx.fillText('Pilih gambar untuk mulai',canvas.width/2,canvas.height/2)}
+ items.forEach(drawText)}
+function setX(v){if(lockX)items.forEach(i=>i.x=v);else if(selected>=0&&items[selected])items[selected].x=v}
+function addText(y){const text=$('chatText').value.trim();if(!text){$('status').textContent='Ketik chatlogs dulu.';return}
+ snapshot();const x=lockX&&items.length?items[0].x:defaults.x;items.push({...defaults,text,y,x});selected=items.length-1;render();syncControls();$('status').textContent='Teks ditambahkan.'}
+function syncControls(){const item=items[selected];const has=!!item;['fontSize','fontColor','outline','posX','posY','centerBtn','deleteBtn'].forEach(id=>$(id).disabled=!has);$('lockX').checked=lockX;if(!has)return;$('fontSize').value=item.size;$('sizeValue').textContent=item.size;$('fontColor').value=item.color;$('outline').checked=item.outline;$('posX').value=Math.round(item.x*100);$('posY').value=Math.round(item.y*100)}
+function edit(fn){if(selected<0)return;snapshot();fn(items[selected]);render();syncControls()}
+
+/* ---------- buttons & controls ---------- */
+$('topBtn').onclick=()=>addText(.12);$('bottomBtn').onclick=()=>addText(.88);
+$('undoBtn').onclick=()=>{if(!history.length)return;future.push(JSON.stringify(items));restore(history.pop())};
+$('redoBtn').onclick=()=>{if(!future.length)return;history.push(JSON.stringify(items));restore(future.pop())};
+$('chooseImageBtn').addEventListener('click',()=>{$('imageInput').click()});
+$('imageInput').addEventListener('change',e=>{const file=e.target.files&&e.target.files[0];if(!file){$('status').textContent='Belum ada gambar yang dipilih.';return}if(!file.type.startsWith('image/')){$('status').textContent='Pilih file gambar (JPG, PNG, atau WEBP).';return}const url=URL.createObjectURL(file),img=new Image();img.onload=()=>{baseImage=img;canvas.width=img.naturalWidth;canvas.height=img.naturalHeight;resetCrop();$('status').textContent='Gambar berhasil dimasukkan.';URL.revokeObjectURL(url)};img.onerror=()=>{$('status').textContent='Gambar gagal dibuka. Coba file JPG atau PNG.';URL.revokeObjectURL(url)};img.src=url});
+
+// zoom & pan
+$('zoomRange').oninput=e=>setZoom(Math.max(1,Math.min(3,+e.target.value/100)));
+$('panLeft').onclick=()=>panBy(.1,0);
+$('panRight').onclick=()=>panBy(-.1,0);
+$('panUp').onclick=()=>panBy(0,.1);
+$('panDown').onclick=()=>panBy(0,-.1);
+$('resetCropBtn').onclick=resetCrop;
+
+// font size / color / outline
+$('fontSize').oninput=e=>{if(selected<0)return;if(!pending){snapshot();pending=true}items[selected].size=+e.target.value;$('sizeValue').textContent=e.target.value;render()};
+$('fontSize').onchange=()=>{pending=false;syncControls()};
+$('fontColor').oninput=e=>{if(selected<0)return;if(!pending){snapshot();pending=true}items[selected].color=e.target.value;render()};
+$('fontColor').onchange=()=>{pending=false;syncControls()};
+$('outline').onchange=e=>edit(i=>i.outline=e.target.checked);
+
+// lock X
+$('lockX').onchange=e=>{lockX=e.target.checked;if(lockX&&selected>=0){snapshot();const x=items[selected].x;items.forEach(i=>i.x=x);render()}syncControls()};
+
+// position sliders
+$('posX').oninput=e=>{if(selected<0)return;if(!pending){snapshot();pending=true}setX(+e.target.value/100);render()};
+$('posX').onchange=()=>{pending=false;syncControls()};
+$('posY').oninput=e=>{if(selected<0)return;if(!pending){snapshot();pending=true}items[selected].y=+e.target.value/100;render()};
+$('posY').onchange=()=>{pending=false;syncControls()};
+
+$('centerBtn').onclick=()=>{if(selected<0)return;snapshot();setX(.5);items[selected].y=.5;render();syncControls()};
+$('deleteBtn').onclick=()=>{if(selected<0)return;snapshot();items.splice(selected,1);selected=items.length-1;render();syncControls()};
+$('saveBtn').onclick=()=>{const a=document.createElement('a');a.download='ssrp-screenshot.png';a.href=canvas.toDataURL('image/png');a.click();$('status').textContent='PNG berhasil disiapkan.'};
+
+/* ---------- pointer: drag text or pan image ---------- */
+function pointerPos(e){const r=canvas.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*canvas.width,y:(e.clientY-r.top)/r.height*canvas.height}}
+function hitTest(p){for(let i=items.length-1;i>=0;i--){const it=items[i];ctx.font=`600 ${it.size}px Arial`;const lines=wrapLines(it.text,canvas.width*.92),w=Math.max(...lines.map(l=>ctx.measureText(l).width),20)+18,h=lines.length*it.size*1.25+18;const lx=it.x*canvas.width-6;if(p.x>=lx&&p.x<=lx+w&&Math.abs(p.y-it.y*canvas.height)<=h/2)return i}return -1}
+canvas.addEventListener('pointerdown',e=>{
+ const p=pointerPos(e),hit=hitTest(p);
+ canvas.setPointerCapture(e.pointerId);
+ if(hit>=0){selected=hit;drag={mode:'text',start:p,orig:{x:items[hit].x,y:items[hit].y},pre:JSON.stringify(items),changed:false};render();syncControls()}
+ else if(baseImage){drag={mode:'pan',start:p,orig:{sx:crop.sx,sy:crop.sy},moved:false}}
+ else drag=null;
+});
+canvas.addEventListener('pointermove',e=>{
+ if(!drag)return;const p=pointerPos(e);
+ if(drag.mode==='text'){
+   const it=items[selected];if(!it)return;
+   const dx=(p.x-drag.start.x)/canvas.width,dy=(p.y-drag.start.y)/canvas.height;
+   setX(Math.max(0,Math.min(1,drag.orig.x+dx)));
+   it.y=Math.max(0,Math.min(1,drag.orig.y+dy));
+   drag.changed=true;render();syncControls();
+ }else{
+   const{cw,ch}=cropSize(),dxp=p.x-drag.start.x,dyp=p.y-drag.start.y;
+   crop.sx=drag.orig.sx-dxp*cw/canvas.width;crop.sy=drag.orig.sy-dyp*ch/canvas.height;
+   clampCrop();drag.moved=true;render();
+ }
+});
+canvas.addEventListener('pointerup',()=>{
+ if(drag){
+   if(drag.mode==='text'&&drag.changed)pushHistory(drag.pre);
+   if(drag.mode==='pan'&&!drag.moved){selected=-1;render();syncControls()}
+ }
+ drag=null;
+});
+canvas.addEventListener('pointercancel',()=>drag=null);
+
+document.querySelectorAll('.preset').forEach(b=>b.onclick=()=>{
+ if(selected<0){$('status').textContent='Pilih teks dulu.';return}
+ snapshot();items[selected].color=b.dataset.color;render();syncControls();
+});
+$('imgurBtn').onclick=()=>{$('status').textContent='Upload Imgur memerlukan Client ID Imgur. Fitur simpan PNG bisa dipakai tanpa API key.'};
+items=[];syncCropUI();render();syncControls();updateHistory();
+})();
+</script>
+</body></html>
